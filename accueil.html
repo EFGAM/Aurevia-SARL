@@ -1,0 +1,11 @@
+{% extends "base.html" %}{% block corps %}
+<h1>Tableau de bord</h1>
+<div class="kpi"><div>Chiffre d'affaires TTC (net des avoirs)<b>{{ t.ca|m }} FCFA</b></div>
+<div>Encaissé<b>{{ t.encaisse|m }} FCFA</b></div><div>Reste à payer (factures en cours)<b>{{ t.impayes|m }} FCFA</b></div></div>
+<div class="grid" style="margin-top:1rem">
+<div class="card"><h2>Documents par statut</h2><table>{% for r in t.repartition %}<tr><td>{{ r.type_document }}</td><td>{{ r.statut }}</td><td class="n">{{ r.n }}</td></tr>{% endfor %}</table></div>
+<div class="card"><h2>CA TTC par mois</h2><table>{% for mois, ca in t.mois %}<tr><td>{{ mois }}</td><td class="n">{{ ca|m }}</td></tr>{% endfor %}</table></div></div>
+<p>{% if user.role in EDIT_DEVIS %}<a class="btn" href="{{ url_for('devis_nouveau') }}">+ Nouveau devis</a>{% endif %}
+<a class="btn sec" href="{{ url_for('export', type_doc='factures') }}">Export CSV des factures</a>
+<a class="btn sec" href="{{ url_for('export', type_doc='devis') }}">Export CSV des devis</a></p>
+{% endblock %}
