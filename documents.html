@@ -1,0 +1,13 @@
+{% extends "base.html" %}{% block titre %}{{ titre }}{% endblock %}{% block corps %}
+<h1>{{ titre }}</h1>
+<form class="bar" method="get"><input type="text" name="q" value="{{ q }}" placeholder="Numéro ou client">
+{% if statuts %}<select name="statut"><option value="">Tous les statuts</option>{% for s in statuts %}<option {{ 'selected' if s==st }}>{{ s }}</option>{% endfor %}</select>{% endif %}
+<button class="sec">Filtrer</button>
+{% if type=='DEVIS' and user.role in EDIT_DEVIS %}<a class="btn" href="{{ url_for('devis_nouveau') }}">+ Nouveau devis</a>{% endif %}
+<a class="btn sec" href="{{ url_for('export', type_doc={'DEVIS':'devis','FACTURE':'factures','AVOIR':'avoirs'}[type]) }}">Export CSV</a></form>
+<div class="card"><table><tr><th>N°</th><th>Client</th><th>Émis le</th><th>Statut</th><th class="n">Total TTC</th>{% if type=='FACTURE' %}<th class="n">Reste à payer</th>{% endif %}<th></th></tr>
+{% for d in docs %}<tr><td><a href="{{ url_for('document_voir', id_document=d.id_document) }}">{{ d.numero or '(brouillon #' ~ d.id_document ~ ')' }}</a></td><td>{{ d.nom_client }}</td>
+<td>{{ d.date_emission|fdate }}</td><td><span class="tag {{ 'p' if d.statut in ('PAYEE','ACCEPTE') }}{{ 'x' if d.statut in ('REFUSE','EXPIRE','ANNULEE') }}">{{ d.statut }}</span></td>
+<td class="n">{{ d.total_ttc|m }}</td>{% if type=='FACTURE' %}<td class="n">{{ d.reste_a_payer|m }}</td>{% endif %}
+<td><a href="{{ url_for('document_pdf', id_document=d.id_document) }}" target="_blank">PDF</a></td></tr>
+{% else %}<tr><td colspan="7" class="mut">Aucun document.</td></tr>{% endfor %}</table></div>{% endblock %}
