@@ -1,0 +1,7 @@
+{% extends "base.html" %}{% block titre %}Connexion{% endblock %}{% block corps %}
+<div class="card" style="max-width:380px;margin:3rem auto"><h1>Connexion</h1>
+<form method="post"><input type="hidden" name="_csrf" value="{{ csrf }}">
+<label>Identifiant</label><input type="text" name="login" autofocus autocomplete="username">
+<label>Mot de passe</label><input type="password" name="mdp" autocomplete="current-password">
+<p><button>Se connecter</button></p></form>
+<p class="mut" style="font-size:.8rem">Projet pédagogique ENSPY — données fictives.</p></div>{% endblock %}
