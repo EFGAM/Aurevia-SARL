@@ -1,0 +1,11 @@
+{% extends "base.html" %}{% block titre %}Catalogue{% endblock %}{% block corps %}
+<h1>Catalogue d'articles</h1>
+<form class="bar" method="get"><input type="text" name="q" value="{{ q }}" placeholder="Désignation ou référence">
+<select name="famille"><option value="">Toutes les familles</option>{% for f in familles %}<option value="{{ f.code_famille }}" {{ 'selected' if f.code_famille==fam }}>{{ f.libelle_famille }}</option>{% endfor %}</select>
+<label style="margin:0"><input type="checkbox" name="archives" value="1" {{ 'checked' if arch }}> archivés</label><button class="sec">Filtrer</button>
+{% if user.role in EDIT_REF %}<a class="btn" href="{{ url_for('article_nouveau') }}">+ Nouvel article</a>{% endif %}</form>
+<div class="card"><table><tr><th>Réf.</th><th>Désignation</th><th>Famille</th><th>Nature</th><th>Unité</th><th class="n">Prix HT</th><th></th></tr>
+{% for a in articles %}<tr><td>{{ a.ref_article }}</td><td><a href="{{ url_for('article_fiche', ref=a.ref_article) }}">{{ a.designation }}</a>{% if a.archive in (true,'t') %} <span class="tag x">archivé</span>{% endif %}</td>
+<td>{{ a.libelle_famille }}</td><td>{{ a.nature_article }}</td><td>{{ a.code_unite }}</td><td class="n">{{ a.prix_catalogue_ht|m }}</td>
+<td>{% if user.role in EDIT_REF %}<form class="inline" method="post" action="{{ url_for('article_archive', ref=a.ref_article) }}"><input type="hidden" name="_csrf" value="{{ csrf }}"><input type="hidden" name="archive" value="{{ '0' if a.archive in (true,'t') else '1' }}"><button class="sec">{{ 'Restaurer' if a.archive in (true,'t') else 'Archiver' }}</button></form>{% endif %}</td></tr>
+{% else %}<tr><td colspan="7" class="mut">Aucun article.</td></tr>{% endfor %}</table></div>{% endblock %}
