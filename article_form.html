@@ -1,0 +1,10 @@
+{% extends "base.html" %}{% block titre %}Article{% endblock %}{% block corps %}
+<h1>{{ 'Nouvel article' if nouveau else 'Article ' ~ a.ref_article }}</h1>
+{% set ro = user.role not in EDIT_REF %}
+<form class="card" method="post"><input type="hidden" name="_csrf" value="{{ csrf }}"><div class="grid">
+<div><label>Désignation (unique)</label><input type="text" name="designation" value="{{ a.designation if a else '' }}" {{ 'readonly' if ro }}></div>
+<div><label>Nature</label><select name="nature_article">{% for n in ['PRODUIT','SERVICE','MO'] %}<option value="{{ n }}" {{ 'selected' if a and a.nature_article==n }}>{{ n }}{{ ' (main-d’œuvre : jours × personnes)' if n=='MO' }}</option>{% endfor %}</select></div>
+<div><label>Prix catalogue HT (FCFA)</label><input type="text" name="prix_catalogue_ht" value="{{ (a.prix_catalogue_ht|int) if a else '' }}" {{ 'readonly' if ro }}></div>
+<div><label>Unité</label><select name="code_unite">{% for u in unites %}<option value="{{ u.code_unite }}" {{ 'selected' if a and a.code_unite==u.code_unite }}>{{ u.code_unite }} — {{ u.libelle_unite }}</option>{% endfor %}</select></div>
+<div><label>Famille</label><select name="code_famille">{% for f in familles %}<option value="{{ f.code_famille }}" {{ 'selected' if a and a.code_famille==f.code_famille }}>{{ f.libelle_famille }}</option>{% endfor %}</select></div></div>
+{% if not ro %}<p><button>Enregistrer</button> <a class="btn sec" href="{{ url_for('articles') }}">Retour</a></p>{% endif %}</form>{% endblock %}
