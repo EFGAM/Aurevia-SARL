@@ -1,0 +1,295 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Nouveau devis — AureviaFact</title>
+<style>
+:root{--bg:#f4f6f9;--card:#fff;--ink:#1b2430;--mut:#667386;--line:#dde3ea;--acc:#0b5cab;--acc2:#e8f1fb;--bad:#c0392b;--badbg:#fdecea;--ok:#1e8449}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{background:var(--acc);color:#fff;padding:.8rem 1.2rem;display:flex;justify-content:space-between;align-items:center}
+header b{font-size:1.15rem;letter-spacing:.3px}header a{color:#fff;opacity:.85;margin-left:1rem}
+main{max-width:1200px;margin:1.2rem auto;padding:0 1rem;display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:1.2rem;align-items:start}
+@media(max-width:900px){main{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:1rem 1.1rem;margin-bottom:1rem}
+h2{font-size:1rem;margin:0 0 .7rem}
+label{display:block;font-size:.8rem;color:var(--mut);margin-bottom:.15rem}
+select,input[type=text]{width:100%;padding:.45rem .55rem;border:1px solid var(--line);border-radius:6px;font:inherit;background:#fff;color:var(--ink)}
+input:focus,select:focus{outline:2px solid var(--acc2);border-color:var(--acc)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:.8rem}
+.sec{border:1px solid var(--line);border-radius:8px;margin-bottom:.9rem;overflow:hidden}
+.sec-h{display:flex;gap:.5rem;align-items:center;background:var(--acc2);padding:.5rem .6rem}
+.sec-h input{font-weight:600;flex:1}
+.sec-h .st{font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap}
+table{width:100%;border-collapse:collapse}
+th{font-size:.75rem;color:var(--mut);text-align:left;padding:.4rem .4rem;font-weight:600}
+td{padding:.3rem .3rem;vertical-align:middle}
+td.n,th.n{text-align:right}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+.mont{font-weight:600;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.qmo{display:flex;gap:.25rem;align-items:center}.qmo input{width:100%}
+.unit{color:var(--mut);font-size:.8rem;white-space:nowrap}
+button{font:inherit;border:1px solid var(--line);background:#fff;border-radius:6px;padding:.4rem .7rem;cursor:pointer}
+button:hover{background:var(--acc2)}
+button.prim{background:var(--acc);color:#fff;border-color:var(--acc);font-weight:600;width:100%;padding:.65rem}
+button.prim:disabled{background:#9db4cc;border-color:#9db4cc;cursor:not-allowed}
+button.x{border:0;background:none;color:var(--mut);padding:.2rem .4rem}button.x:hover{color:var(--bad);background:none}
+.bad{border-color:var(--bad)!important;background:var(--badbg)!important}
+.sum{position:sticky;top:1rem}
+.row{display:flex;justify-content:space-between;gap:.6rem;padding:.3rem 0;font-variant-numeric:tabular-nums}
+.row.big{border-top:2px solid var(--ink);margin-top:.4rem;padding-top:.6rem;font-size:1.25rem;font-weight:700}
+.sub{display:flex;gap:.4rem;margin:.3rem 0}.sub select{width:7.5rem}
+.warn{background:var(--badbg);color:var(--bad);border-radius:6px;padding:.5rem .7rem;font-size:.85rem;margin:.6rem 0}
+.okmsg{background:#e9f7ef;color:var(--ok);border-radius:6px;padding:.5rem .7rem;font-size:.9rem;margin:.6rem 0}
+.words{font-size:.82rem;color:var(--mut);font-style:italic;margin-top:.5rem}
+.hint{font-size:.78rem;color:var(--mut)}
+</style>
+</head>
+<body>
+<header><b>AureviaFact</b><span>Nouveau devis <a href="{{ url_for('accueil') }}">Accueil</a> <a href="{{ url_for('clients') }}">Clients</a> <a href="{{ url_for('devis_liste') }}">Devis</a></span></header>
+<main>
+<section>
+  <div class="card">
+    <h2>1. Client et conditions</h2>
+    <div class="grid">
+      <div><label for="client">Client</label><select id="client"></select></div>
+      <div><label for="adrF">Adresse de facturation</label><select id="adrF"></select></div>
+      <div><label for="adrE">Lieu d'exécution (facultatif)</label><select id="adrE"></select></div>
+      <div><label for="duree">Validité (jours)</label><input type="text" id="duree" value="30" inputmode="numeric"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>2. Sections et lignes</h2>
+    <div id="sections"></div>
+    <button id="addSec" type="button">+ Ajouter une section</button>
+    <p class="hint">Choisissez l'article dans la liste : fourniture → quantité ; prestation → jours × personnes × prix journalier. Virgule ou point acceptés.</p>
+  </div>
+</section>
+
+<aside class="sum">
+  <div class="card">
+    <h2>3. Totaux (temps réel)</h2>
+    <div class="row"><span>Total HT brut</span><b id="tBrut">0</b></div>
+    <div class="row"><span>Remise</span><b id="tRemise">0</b></div>
+    <div class="sub">
+      <select id="rType"><option value="POURCENT">en %</option><option value="MONTANT">en FCFA</option></select>
+      <input type="text" id="rVal" inputmode="decimal" placeholder="0" class="num">
+    </div>
+    <div class="row"><span>Net HT</span><b id="tNet">0</b></div>
+    <div class="row"><span>TVA <span id="tauxLib" class="hint"></span></span><b id="tTva">0</b></div>
+    <label style="display:flex;gap:.4rem;align-items:center;color:var(--ink);font-size:.85rem">
+      <input type="checkbox" id="exo"> Exonération de TVA</label>
+    <input type="text" id="motif" placeholder="Motif d'exonération (obligatoire)" style="display:none;margin-top:.3rem">
+    <div class="row big"><span>Total TTC</span><span><span id="tTtc">0</span> FCFA</span></div>
+    <div class="words" id="lettres"></div>
+    <div id="warn"></div>
+    <button class="prim" id="save" type="button" disabled>Enregistrer le devis (brouillon)</button>
+    <div id="result"></div>
+  </div>
+</aside>
+</main>
+<datalist id="arts"></datalist>
+
+<script src="{{ url_for('static', filename='calcul.js') }}"></script>
+<script>
+"use strict";
+const REF = {{ ref|tojson }};
+const K = window.Calcul;
+const $ = id => document.getElementById(id);
+const fmt = n => K.formater(n);
+const TAUX_C = BigInt(REF.taux.taux_c);
+const MAX_QTE = 10n ** 12n, MAX_MONT = 10n ** 14n;
+
+const byRef = {}, byDes = {};
+REF.articles.forEach(a => { byRef[a.ref_article] = a; byDes[a.designation.toLowerCase()] = a; });
+$("arts").innerHTML = REF.articles.map(a =>
+  `<option value="${esc(a.ref_article + " — " + a.designation)}"></option>`).join("");
+$("tauxLib").textContent = "(" + K.centiemes(TAUX_C).replace(/,00$/, "") + " %)";
+
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function trouverArticle(txt){
+  txt = (txt || "").trim(); if (!txt) return null;
+  const ref = txt.split(" — ")[0].trim();
+  return byRef[ref] || byDes[txt.toLowerCase()] || null;
+}
+
+/* ---------------- état ---------------- */
+let sections = [];           // {titre, lignes:[{art, texte, qte, jours, pers, pu}]}
+const nouvelleLigne = () => ({art:null, texte:"", qte:"", jours:"", pers:"1", pu:""});
+sections.push({titre:"Section 1", lignes:[nouvelleLigne()]});
+
+/* ---------------- client / adresses ---------------- */
+$("client").innerHTML = REF.clients.map(c => `<option value="${esc(c.code_client)}">${esc(c.nom_client)}</option>`).join("");
+function remplirAdresses(){
+  const code = $("client").value;
+  const ads = REF.adresses.filter(a => a.code_client === code);
+  const lib = a => `${a.nature_adresse} — ${[a.rue,a.quartier,a.ville].filter(Boolean).join(", ")}`;
+  $("adrF").innerHTML = ads.map(a => `<option value="${a.id_adresse}">${esc(lib(a))}</option>`).join("");
+  const pref = ads.find(a => a.nature_adresse === "FACTURATION");
+  if (pref) $("adrF").value = pref.id_adresse;
+  $("adrE").innerHTML = `<option value="">— identique / aucun —</option>` +
+    ads.map(a => `<option value="${a.id_adresse}">${esc(lib(a))}</option>`).join("");
+  recalc();
+}
+$("client").addEventListener("change", remplirAdresses);
+
+/* ---------------- rendu de la structure (seulement ajout/suppression) ---------------- */
+function render(){
+  const root = $("sections"); root.innerHTML = "";
+  sections.forEach((s, si) => {
+    const div = document.createElement("div"); div.className = "sec";
+    div.innerHTML = `<div class="sec-h">
+        <b>${si+1}.</b><input type="text" data-k="titre" value="${esc(s.titre)}" aria-label="Titre de la section">
+        <span class="st" data-st="${si}">0</span><span class="unit">FCFA</span>
+        <button class="x" data-act="delSec" title="Supprimer la section">✕</button></div>
+      <table><thead><tr><th style="width:36%">Article</th><th>Unité</th><th style="width:20%">Quantité / jours × pers.</th>
+        <th class="n" style="width:15%">Prix unit. HT</th><th class="n">Montant HT</th><th></th></tr></thead><tbody></tbody></table>
+      <div style="padding:.4rem .6rem"><button type="button" data-act="addLig">+ Ajouter une ligne</button></div>`;
+    const tb = div.querySelector("tbody");
+    s.lignes.forEach((l, li) => tb.appendChild(ligneDOM(l, si, li)));
+    div.querySelector('[data-k="titre"]').addEventListener("input", e => { s.titre = e.target.value; recalc(); });
+    div.querySelector('[data-act="addLig"]').onclick = () => { s.lignes.push(nouvelleLigne()); render(); recalc(); };
+    div.querySelector('[data-act="delSec"]').onclick = () => {
+      if (sections.length === 1) return alert("Il faut au moins une section.");
+      sections.splice(si, 1); render(); recalc(); };
+    root.appendChild(div);
+  });
+}
+function ligneDOM(l, si, li){
+  const tr = document.createElement("tr");
+  const mo = l.art && l.art.nature_article === "MO";
+  tr.innerHTML = `<td><input type="text" list="arts" data-k="texte" placeholder="Rechercher un article…" value="${esc(l.texte)}"></td>
+    <td class="unit" data-c="unite">${l.art ? esc(l.art.libelle_unite) : ""}</td>
+    <td>${mo ? `<div class="qmo"><input type="text" class="num" data-k="jours" inputmode="decimal" placeholder="jours" value="${esc(l.jours)}">
+                <span>×</span><input type="text" class="num" data-k="pers" inputmode="numeric" placeholder="pers." value="${esc(l.pers)}"></div>`
+              : `<input type="text" class="num" data-k="qte" inputmode="decimal" placeholder="Qté" value="${esc(l.qte)}" ${l.art?"":"disabled"}>`}</td>
+    <td><input type="text" class="num" data-k="pu" inputmode="numeric" placeholder="PU" value="${esc(l.pu)}" ${l.art?"":"disabled"}></td>
+    <td class="mont" data-c="mont">—</td>
+    <td><button class="x" title="Supprimer la ligne">✕</button></td>`;
+  tr._l = l;
+  tr.querySelectorAll("input").forEach(inp => inp.addEventListener("input", () => {
+    const k = inp.dataset.k;
+    if (k === "texte") {
+      const a = trouverArticle(inp.value), avant = l.art;
+      l.texte = inp.value; l.art = a;
+      if (a && a !== avant) {                       // nouvel article : prix catalogue par défaut
+        l.pu = String(a.prix_catalogue_ht); l.qte = ""; l.jours = ""; l.pers = "1";
+        const nouv = ligneDOM(l, si, li); tr.replaceWith(nouv); nouv.querySelector('[data-k="texte"]').focus();
+      } else if (!a && avant) {
+        const nouv = ligneDOM(l, si, li); tr.replaceWith(nouv); nouv.querySelector('[data-k="texte"]').focus();
+      }
+    } else l[k] = inp.value;
+    recalc();
+  }));
+  tr.querySelector("button").onclick = () => {
+    const s = sections[si];
+    if (s.lignes.length === 1) { s.lignes[0] = nouvelleLigne(); } else s.lignes.splice(li, 1);
+    render(); recalc(); };
+  return tr;
+}
+$("addSec").onclick = () => { sections.push({titre:"Section " + (sections.length+1), lignes:[nouvelleLigne()]}); render(); recalc(); };
+
+/* ---------------- calcul en temps réel ---------------- */
+let dernier = null;   // dernier résultat valide {tot, issues}
+function marque(inp, mauvais){ if (inp) inp.classList.toggle("bad", !!mauvais); }
+
+function recalc(){
+  let issues = 0, nbLignes = 0;
+  const rowsBySection = [];
+  const trs = document.querySelectorAll("#sections .sec");
+  const sectionsCalc = sections.map((s, si) => {
+    const rows = trs[si] ? [...trs[si].querySelectorAll("tbody tr")] : [];
+    const valides = [];
+    s.lignes.forEach((l, li) => {
+      const tr = rows[li]; const q = k => tr && tr.querySelector(`[data-k="${k}"]`);
+      marque(q("texte"), false); marque(q("qte"), false); marque(q("jours"), false); marque(q("pers"), false); marque(q("pu"), false);
+      const cm = tr && tr.querySelector('[data-c="mont"]'); if (cm) cm.textContent = "—";
+      if (!l.art) { if (l.texte.trim()) { marque(q("texte"), true); issues++; } else if (s.lignes.length>0) { issues++; } return; }
+      const pu = K.lireEntier(l.pu); let ok = true;
+      if (pu === null || pu <= 0n || pu >= MAX_MONT) { marque(q("pu"), true); ok = false; }
+      let ligne;
+      if (l.art.nature_article === "MO") {
+        const j = K.lireDecimal(l.jours, 2), p = K.lireEntier(l.pers);
+        if (j === null || j <= 0n || j >= MAX_QTE) { marque(q("jours"), true); ok = false; }
+        if (p === null || p <= 0n || p > 32767n) { marque(q("pers"), true); ok = false; }
+        if (ok) ligne = {genre:"MO", joursC:j, pers:p, pu:pu};
+      } else {
+        const qc = K.lireDecimal(l.qte, 2);
+        if (qc === null || qc <= 0n || qc >= MAX_QTE) { marque(q("qte"), true); ok = false; }
+        if (ok) ligne = {genre:"F", qteC:qc, pu:pu};
+      }
+      if (!ok) { issues++; return; }
+      ligne._cell = cm; valides.push(ligne);
+    });
+    return valides;
+  });
+  sectionsCalc.forEach(v => nbLignes += v.length);
+
+  // remise : première passe sans remise pour connaître le HT brut
+  const base = K.calculerDocument(sectionsCalc, "MONTANT", 0n, TAUX_C, false);
+  const type = $("rType").value, rtxt = $("rVal").value.trim() || "0";
+  let valeurC = type === "POURCENT" ? K.lireDecimal(rtxt, 2) : K.lireEntier(rtxt);
+  let rBad = valeurC === null || (type === "POURCENT" ? valeurC > 10000n : (valeurC > base.htBrut || valeurC >= MAX_MONT));
+  if (rBad) { valeurC = 0n; issues++; }
+  marque($("rVal"), rBad);
+
+  const exo = $("exo").checked;
+  $("motif").style.display = exo ? "" : "none";
+  const motifBad = exo && !$("motif").value.trim();
+  marque($("motif"), motifBad); if (motifBad) issues++;
+
+  const tot = K.calculerDocument(sectionsCalc, type, valeurC, TAUX_C, exo);
+
+  // affichage
+  tot.montants.forEach((ms, si) => ms.forEach((m, i) => { const c = sectionsCalc[si][i]._cell; if (c) c.textContent = fmt(m); }));
+  document.querySelectorAll("[data-st]").forEach(el => el.textContent = fmt(tot.sousTotaux[+el.dataset.st] || 0n));
+  $("tBrut").textContent = fmt(tot.htBrut);
+  $("tRemise").textContent = (tot.remise > 0n ? "− " : "") + fmt(tot.remise);
+  $("tNet").textContent = fmt(tot.netHt);
+  $("tTva").textContent = fmt(tot.tva);
+  $("tTtc").textContent = fmt(tot.ttc);
+  $("lettres").textContent = tot.ttc > 0n ? "Arrêté à la somme de : " + K.montantEnLettres(tot.ttc) + "." : "";
+
+  const msgs = [];
+  if (issues) msgs.push(issues + " champ(s) incomplet(s) ou invalide(s) : les lignes concernées sont exclues du calcul.");
+  if (nbLignes === 0) msgs.push("Aucune ligne valide.");
+  $("warn").innerHTML = msgs.length ? `<div class="warn">${msgs.map(esc).join("<br>")}</div>` : "";
+  $("save").disabled = !!(issues || nbLignes === 0);
+  dernier = {tot, issues};
+}
+["rType","rVal","exo","motif","duree"].forEach(id => $(id).addEventListener("input", recalc));
+$("rType").addEventListener("change", recalc);
+
+/* ---------------- enregistrement ---------------- */
+$("save").onclick = async () => {
+  recalc(); if ($("save").disabled) return;
+  const dureeC = K.lireEntier($("duree").value);
+  if (dureeC === null || dureeC < 1n) { marque($("duree"), true); return; } marque($("duree"), false);
+  const payload = {
+    code_client: $("client").value, id_adresse_facturation: $("adrF").value,
+    id_adresse_execution: $("adrE").value, duree_validite: $("duree").value,
+    remise_type: $("rType").value, remise_valeur: $("rVal").value,
+    exonere: $("exo").checked, motif_exoneration: $("motif").value,
+    sections: sections.map(s => ({titre: s.titre, lignes: s.lignes.map(l => ({
+      ref_article: l.art.ref_article, qte: l.qte, jours: l.jours, pers: l.pers, pu: l.pu}))}))
+  };
+  $("save").disabled = true; $("result").innerHTML = "";
+  try {
+    const r = await fetch("/api/devis", {method:"POST", headers:{"Content-Type":"application/json","X-CSRF":"{{ csrf }}"}, body:JSON.stringify(payload)});
+    const j = await r.json();
+    if (!r.ok) { $("result").innerHTML = `<div class="warn">${esc(j.erreur || "Erreur serveur")}</div>`; $("save").disabled = false; return; }
+    const t = dernier.tot, s = j.totaux;
+    const ok = String(t.htBrut)===String(s.ht_brut) && String(t.remise)===String(s.remise) && String(t.netHt)===String(s.net_ht)
+            && String(t.tva)===String(s.tva) && String(t.ttc)===String(s.ttc);
+    $("result").innerHTML = (ok ? `<div class="okmsg">✔ Devis n° ${j.id_document} enregistré. Totaux identiques à ceux du serveur.</div>`
+      : `<div class="warn">Devis ${j.id_document} enregistré, mais les totaux diffèrent (écran ${fmt(t.ttc)} / serveur ${fmt(BigInt(s.ttc))}).</div>`)
+      + `<p><a href="${j.url}">Ouvrir le devis →</a></p>`;
+  } catch (e) { $("result").innerHTML = `<div class="warn">Connexion impossible au serveur.</div>`; $("save").disabled = false; }
+};
+
+render(); remplirAdresses();
+</script>
+</body>
+</html>
