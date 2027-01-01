@@ -1,0 +1,3 @@
+{% extends "base.html" %}{% block titre %}Journal{% endblock %}{% block corps %}
+<h1>Journal d'audit (EF-17)</h1><div class="card"><table><tr><th>Date</th><th>Utilisateur</th><th>Action</th><th>Cible</th><th>Détail</th></tr>
+{% for j in lignes %}<tr><td>{{ j.horodatage }}</td><td>{{ j.login }}</td><td>{{ j.action }}</td><td>{{ j.table_cible }} {{ j.id_cible or '' }}</td><td>{{ j.detail or '' }}</td></tr>{% endfor %}</table></div>{% endblock %}
