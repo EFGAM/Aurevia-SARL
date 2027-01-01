@@ -1,0 +1,13 @@
+{% extends "base.html" %}{% block titre %}Avoir{% endblock %}{% block corps %}
+<h1>Avoir sur la facture {{ d.numero }}</h1>
+<p class="mut">Reste créditable : TTC {{ d.reste.t_ttc|m }} − avoirs déjà émis {{ d.reste.total_avoirs|m }} FCFA. Une facture émise n'est jamais modifiée (RG-15) : on la corrige par un avoir.</p>
+<form class="card" method="post"><input type="hidden" name="_csrf" value="{{ csrf }}">
+<label>Motif (obligatoire)</label><input type="text" name="motif" maxlength="200">
+<label>Type d'avoir</label><select name="mode" id="mode"><option value="total">Avoir total (toutes les lignes)</option><option value="partiel">Avoir partiel (lignes et quantités à créditer)</option></select>
+<table id="sel" style="display:none;margin-top:.8rem"><tr><th></th><th>Désignation</th><th class="n">Qté facturée</th><th class="n">Qté à créditer</th></tr>
+{% for l in d.lignes if l.num_ligne %}{% set k = l.num_section ~ '-' ~ l.num_ligne %}
+<tr><td><input type="checkbox" name="c_{{ k }}" value="1"></td><td>{{ l.libelle_ligne }}</td>
+<td class="n">{% if l.quantite is not none %}{{ l.quantite|q }}{% else %}{{ l.nb_jours|q }} j × {{ l.nb_personnes }}{% endif %}</td>
+<td><input type="text" name="q_{{ k }}" value="{{ (l.quantite if l.quantite is not none else l.nb_jours)|q }}" style="max-width:110px;text-align:right"></td></tr>{% endfor %}</table>
+<p><button>Créer l'avoir (brouillon)</button> <a class="btn sec" href="{{ url_for('document_voir', id_document=d.id_document) }}">Annuler</a></p></form>
+<script>document.getElementById("mode").onchange=e=>document.getElementById("sel").style.display=e.target.value==="partiel"?"table":"none";</script>{% endblock %}
