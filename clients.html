@@ -1,0 +1,9 @@
+{% extends "base.html" %}{% block titre %}Clients{% endblock %}{% block corps %}
+<h1>Clients</h1>
+<form class="bar" method="get"><input type="text" name="q" value="{{ q }}" placeholder="Nom, code ou téléphone"><label style="margin:0"><input type="checkbox" name="archives" value="1" {{ 'checked' if arch }}> archivés</label><button class="sec">Rechercher</button>
+{% if user.role in EDIT_REF %}<a class="btn" href="{{ url_for('client_nouveau') }}">+ Nouveau client</a>{% endif %}</form>
+<div class="card"><table><tr><th>Code</th><th>Nom</th><th>Type</th><th>Téléphone</th><th>E-mail</th><th></th></tr>
+{% for c in clients %}<tr><td>{{ c.code_client }}</td><td><a href="{{ url_for('client_fiche', code=c.code_client) }}">{{ c.nom_client }}</a>{% if c.archive in (true,'t') %} <span class="tag x">archivé</span>{% endif %}</td>
+<td>{{ c.type_client }}</td><td>{{ c.telephone or '' }}</td><td>{{ c.email or '' }}</td>
+<td>{% if user.role in EDIT_REF %}<form class="inline" method="post" action="{{ url_for('client_archive', code=c.code_client) }}"><input type="hidden" name="_csrf" value="{{ csrf }}"><input type="hidden" name="archive" value="{{ '0' if c.archive in (true,'t') else '1' }}"><button class="sec">{{ 'Restaurer' if c.archive in (true,'t') else 'Archiver' }}</button></form>{% endif %}</td></tr>
+{% else %}<tr><td colspan="6" class="mut">Aucun client.</td></tr>{% endfor %}</table></div>{% endblock %}
