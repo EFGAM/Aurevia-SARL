@@ -1,0 +1,9 @@
+{% extends "base.html" %}{% block titre %}Utilisateurs{% endblock %}{% block corps %}
+<h1>Utilisateurs et rôles</h1>
+<div class="card"><table><tr><th>Login</th><th>Nom</th><th>Rôle</th><th>Actif</th><th></th></tr>
+{% for u in users %}<tr><td>{{ u.login }}</td><td>{{ u.nom_utilisateur }}</td><td>{{ u.role }}</td><td>{{ 'oui' if u.actif in (true,'t') else 'non' }}</td>
+<td><form class="inline" method="post" action="{{ url_for('utilisateur_bascule', id_u=u.id_utilisateur) }}"><input type="hidden" name="_csrf" value="{{ csrf }}"><button class="sec">{{ 'Désactiver' if u.actif in (true,'t') else 'Réactiver' }}</button></form></td></tr>{% endfor %}</table></div>
+<form class="card" method="post"><input type="hidden" name="_csrf" value="{{ csrf }}"><h2>Nouvel utilisateur</h2><div class="grid">
+<div><label>Login</label><input type="text" name="login"></div><div><label>Nom</label><input type="text" name="nom"></div>
+<div><label>Rôle</label><select name="role">{% for r in roles %}<option>{{ r }}</option>{% endfor %}</select></div><div><label>Mot de passe (8 car. min.)</label><input type="password" name="mdp"></div></div>
+<p><button>Créer</button></p></form>{% endblock %}
