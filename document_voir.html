@@ -1,0 +1,51 @@
+{% extends "base.html" %}{% block titre %}{{ d.type_document }} {{ d.numero or '' }}{% endblock %}{% block corps %}
+{% set T = d.type_document %}{% set brouillon = d.statut == 'BROUILLON' %}
+<h1>{{ {'DEVIS':'Devis','FACTURE':'Facture','AVOIR':'Facture d’avoir'}[T] }} {{ d.numero or '(brouillon n° interne ' ~ d.id_document ~ ')' }} <span class="tag">{{ d.statut }}</span></h1>
+<div class="card">
+<p>Client : <b>{{ d.nom_client }}</b> ({{ d.code_client }}) · créé le {{ d.date_creation|fdate }}{% if d.date_emission %} · émis le {{ d.date_emission|fdate }}{% endif %}
+{% if T=='DEVIS' %} · validité {{ d.duree_validite_jours }} jours{% if d.facture_liee %} · facturé : <a href="{{ url_for('document_voir', id_document=d.facture_liee.id_facture_liee) }}">{{ d.facture_liee.numero_facture_liee or 'brouillon' }}</a>{% endif %}{% endif %}
+{% if T=='FACTURE' %} · échéance {{ d.date_echeance|fdate }}{% if d.numero_devis %} · devis d'origine {{ d.numero_devis }}{% endif %}{% endif %}
+{% if T=='AVOIR' %} · sur <a href="{{ url_for('document_voir', id_document=d.id_facture) }}">{{ d.numero_facture }}</a> · motif : {{ d.motif_avoir }}{% endif %}</p>
+<p>
+<a class="btn" href="{{ url_for('document_pdf', id_document=d.id_document) }}" target="_blank">PDF en un clic</a>
+{% if brouillon and ((T=='DEVIS' and user.role in EDIT_DEVIS) or (T!='DEVIS' and user.role in EDIT_FACT)) %}<button id="emettre" class="sec">Émettre (numéro définitif)</button>{% endif %}
+{% if T=='DEVIS' and user.role in EDIT_DEVIS %}<form class="inline" method="post" action="{{ url_for('devis_dupliquer', id_document=d.id_document) }}"><input type="hidden" name="_csrf" value="{{ csrf }}"><button class="sec">Dupliquer</button></form>{% endif %}
+{% if T=='DEVIS' and d.statut=='ENVOYE' and user.role in EDIT_DEVIS %}
+ {% for s, lib in [('ACCEPTE','Marquer accepté'),('REFUSE','Marquer refusé')] %}<form class="inline" method="post" action="{{ url_for('devis_statut', id_document=d.id_document) }}"><input type="hidden" name="_csrf" value="{{ csrf }}"><input type="hidden" name="statut" value="{{ s }}"><button class="sec">{{ lib }}</button></form>{% endfor %}{% endif %}
+{% if T=='DEVIS' and d.statut=='ACCEPTE' and not d.facture_liee and user.role in EDIT_FACT %}<form class="inline" method="post" action="{{ url_for('devis_convertir', id_document=d.id_document) }}"><input type="hidden" name="_csrf" value="{{ csrf }}"><button>Convertir en facture</button></form>{% endif %}
+{% if T=='FACTURE' and not brouillon and d.statut != 'ANNULEE' and user.role in EDIT_FACT %}<a class="btn sec" href="{{ url_for('avoir_nouveau', id_document=d.id_document) }}">Créer un avoir</a>{% endif %}
+<span id="msg" style="margin-left:.8rem"></span></p></div>
+
+<div class="card"><table><tr><th>N°</th><th>Désignation</th><th>Unité</th><th class="n">Qté</th><th class="n">P.U. HT</th><th class="n">Montant HT</th></tr>
+{% set ns = namespace(cur=None) %}
+{% for l in d.lignes %}{% if l.num_section != ns.cur %}{% set ns.cur = l.num_section %}<tr><th colspan="6" style="background:var(--acc2)">{{ l.titre_section }}</th></tr>{% endif %}
+{% if l.num_ligne %}<tr><td>{{ l.num_ligne }}</td><td>{{ l.libelle_ligne }}</td><td>{{ l.code_unite }}</td>
+<td class="n">{% if l.quantite is not none %}{{ l.quantite|q }}{% else %}{{ l.nb_jours|q }} × {{ l.nb_personnes }}{% endif %}</td><td class="n">{{ l.pu_applique_ht|m }}</td><td class="n"><b>{{ l.montant|m }}</b></td></tr>{% endif %}{% endfor %}</table>
+<table style="max-width:380px;margin-left:auto;margin-top:.8rem"><tr><td>Total HT brut</td><td class="n">{{ t.total_ht_brut|m }}</td></tr><tr><td>Remise</td><td class="n">− {{ t.remise|m }}</td></tr>
+<tr><td>Net HT</td><td class="n">{{ t.net_ht|m }}</td></tr><tr><td>TVA {{ d.taux|q }} %{% if d.exonere %} (exonéré : {{ d.motif_exoneration }}){% endif %}</td><td class="n">{{ t.tva|m }}</td></tr>
+<tr><td><b>Total TTC</b></td><td class="n"><b>{{ t.total_ttc|m }} FCFA</b></td></tr></table>
+<p><i>Arrêté à la somme de : {{ lettres }}.</i></p><p class="mut" style="font-size:.8rem">Totaux lus dans la vue SQL <code>v_totaux_document</code>.</p></div>
+
+{% if T=='FACTURE' and not brouillon %}
+<div class="card"><h2>Règlements — reste à payer : <b>{{ d.reste.reste_a_payer|m }} FCFA</b> <span class="mut">(TTC {{ d.reste.t_ttc|m }} − avoirs {{ d.reste.total_avoirs|m }} − réglé {{ d.reste.total_regle|m }})</span></h2>
+<table><tr><th>N°</th><th>Date</th><th>Mode</th><th>Référence</th><th class="n">Montant</th></tr>
+{% for r in d.reglements %}<tr><td>{{ r.num_reglement }}</td><td>{{ r.date_reglement|fdate }}</td><td>{{ r.mode_paiement }}</td><td>{{ r.ref_paiement or '' }}</td><td class="n">{{ r.montant|m }}</td></tr>{% else %}<tr><td colspan="5" class="mut">Aucun règlement.</td></tr>{% endfor %}</table>
+{% if d.avoirs %}<p>Avoirs : {% for a in d.avoirs %}<a href="{{ url_for('document_voir', id_document=a.id_document) }}">{{ a.numero or 'brouillon' }}</a> ({{ a.total_ttc|m }}){% if not loop.last %}, {% endif %}{% endfor %}</p>{% endif %}
+{% if d.statut in ('EMISE','PARTIELLE') and user.role in EDIT_FACT %}
+<form method="post" action="{{ url_for('reglement', id_document=d.id_document) }}"><input type="hidden" name="_csrf" value="{{ csrf }}"><div class="grid">
+<div><label>Montant (FCFA)</label><input type="text" name="montant" placeholder="{{ d.reste.reste_a_payer|int }}"></div>
+<div><label>Mode</label><select name="mode"><option>ESPECES</option><option>VIREMENT</option><option>CHEQUE</option><option>MOBILE_MONEY</option></select></div>
+<div><label>Date</label><input type="date" name="date" value="{{ today }}"></div><div><label>Référence</label><input type="text" name="ref"></div></div>
+<p><button>Enregistrer le règlement</button></p></form>{% endif %}</div>{% endif %}
+
+<script>
+const b = document.getElementById("emettre");
+if (b) b.onclick = async function () {
+  if (!confirm("Émettre ? Le numéro est définitif.")) return;
+  this.disabled = true;
+  const r = await fetch("{{ url_for('api_emettre', id_document=d.id_document) }}", {method: "POST", headers: {"X-CSRF": "{{ csrf }}"}});
+  const j = await r.json();
+  if (r.ok) location.reload();
+  else { const m = document.getElementById("msg"); m.style.color = "#c0392b"; m.textContent = j.erreur; this.disabled = false; }
+};
+</script>{% endblock %}
