@@ -1,0 +1,19 @@
+{% extends "base.html" %}{% block titre %}Client{% endblock %}{% block corps %}
+<h1>{{ 'Nouveau client' if nouveau else 'Client ' ~ c.code_client }}</h1>
+{% set ro = user.role not in EDIT_REF %}
+<form class="card" method="post"><input type="hidden" name="_csrf" value="{{ csrf }}"><div class="grid">
+<div><label>Type</label><select name="type_client" {{ 'disabled' if ro }}><option value="PP" {{ 'selected' if c and c.type_client=='PP' }}>Personne physique</option><option value="PM" {{ 'selected' if c and c.type_client=='PM' }}>Personne morale</option></select></div>
+<div><label>Nom</label><input type="text" name="nom_client" value="{{ c.nom_client if c else '' }}" {{ 'readonly' if ro }}></div>
+<div><label>NIU (obligatoire pour une personne morale)</label><input type="text" name="niu_client" value="{{ (c.niu_client or '') if c else '' }}" {{ 'readonly' if ro }}></div>
+<div><label>Téléphone</label><input type="text" name="telephone" value="{{ (c.telephone or '') if c else '' }}" {{ 'readonly' if ro }}></div>
+<div><label>E-mail (.example)</label><input type="text" name="email" value="{{ (c.email or '') if c else '' }}" {{ 'readonly' if ro }}></div></div>
+{% if nouveau %}<h2 style="margin-top:1rem">Adresse de facturation</h2><div class="grid">
+<div><label>Rue</label><input type="text" name="rue" value="{{ c.rue if c else '' }}"></div><div><label>Quartier</label><input type="text" name="quartier" value="{{ c.quartier if c else '' }}"></div>
+<div><label>Ville *</label><input type="text" name="ville" value="{{ c.ville if c else '' }}"></div><div><label>Boîte postale</label><input type="text" name="boite_postale" value="{{ c.boite_postale if c else '' }}"></div></div>{% endif %}
+{% if not ro %}<p><button>Enregistrer</button> <a class="btn sec" href="{{ url_for('clients') }}">Retour</a></p>{% endif %}</form>
+{% if not nouveau %}<div class="card"><h2>Adresses</h2><table><tr><th>Nature</th><th>Adresse</th></tr>
+{% for a in c.adresses %}<tr><td>{{ a.nature_adresse }}</td><td>{{ [a.rue,a.quartier,a.ville,a.boite_postale]|select|join(', ') }}</td></tr>{% endfor %}</table>
+{% if not ro %}<form method="post" action="{{ url_for('client_adresse', code=c.code_client) }}"><input type="hidden" name="_csrf" value="{{ csrf }}"><div class="grid">
+<div><label>Nature</label><select name="nature_adresse"><option>FACTURATION</option><option>CHANTIER</option><option>LIVRAISON</option></select></div>
+<div><label>Rue</label><input type="text" name="rue"></div><div><label>Quartier</label><input type="text" name="quartier"></div><div><label>Ville *</label><input type="text" name="ville"></div></div>
+<p><button class="sec">Ajouter l'adresse</button></p></form>{% endif %}</div>{% endif %}{% endblock %}
