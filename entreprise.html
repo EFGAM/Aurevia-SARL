@@ -1,0 +1,10 @@
+{% extends "base.html" %}{% block titre %}Entreprise{% endblock %}{% block corps %}
+<h1>Paramètres de l'entreprise (EF-01)</h1>
+<form class="card" method="post" enctype="multipart/form-data"><input type="hidden" name="_csrf" value="{{ csrf }}"><div class="grid">
+{% for k, lib in [('raison_sociale','Raison sociale'),('sigle','Sigle'),('forme_juridique','Forme juridique'),('capital','Capital (FCFA)'),('slogan','Slogan'),('activite','Activité'),('quartier','Quartier'),('ville','Ville'),('boite_postale','Boîte postale'),('telephone','Téléphone'),('email','E-mail (.example)'),('site_web','Site web'),('niu','NIU (fictif)'),('rccm','RCCM (fictif)'),('banque','Banque'),('rib','RIB (fictif)'),('compte_mobile_money','Compte Mobile Money'),('nom_signataire','Nom du signataire'),('qualite_signataire','Qualité du signataire')] %}
+<div><label>{{ lib }}</label><input type="text" name="{{ k }}" value="{{ e[k] if e[k] is not none else '' }}"></div>{% endfor %}</div>
+<label>Conditions (reprises en pied des PDF)</label><textarea name="conditions_generales" rows="3">{{ e.conditions_generales }}</textarea>
+<div class="grid"><div><label>Logo (PNG/JPEG ≤ 500 Ko) {{ '— enregistré' if e.a_logo in (true,'t') }}</label><input type="file" name="logo" accept="image/png,image/jpeg"></div>
+<div><label>Cachet {{ '— enregistré' if e.a_cachet in (true,'t') }}</label><input type="file" name="cachet" accept="image/png,image/jpeg"></div>
+<div><label>Signature {{ '— enregistrée' if e.a_signature in (true,'t') }}</label><input type="file" name="signature" accept="image/png,image/jpeg"></div></div>
+<p><button>Enregistrer</button></p></form>{% endblock %}
